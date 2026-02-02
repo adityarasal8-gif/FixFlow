@@ -1,0 +1,75 @@
+// Utility functions for exporting data
+
+export function exportToCSV(data: any[], filename: string) {
+  if (!data || data.length === 0) {
+    alert('No data to export')
+    return
+  }
+
+  // Get headers from first object
+  const headers = Object.keys(data[0])
+  
+  // Create CSV content
+  const csvContent = [
+    headers.join(','),
+    ...data.map(row => 
+      headers.map(header => {
+        const value = row[header]
+        // Handle values that might contain commas
+        const stringValue = String(value).replace(/"/g, '""')
+        return `"${stringValue}"`
+      }).join(',')
+    )
+  ].join('\n')
+
+  // Create blob and download
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(blob)
+  
+  link.setAttribute('href', url)
+  link.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.csv`)
+  link.style.visibility = 'hidden'
+  
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+}
+
+export function exportToJSON(data: any[], filename: string) {
+  if (!data || data.length === 0) {
+    alert('No data to export')
+    return
+  }
+
+  const jsonContent = JSON.stringify(data, null, 2)
+  const blob = new Blob([jsonContent], { type: 'application/json' })
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(blob)
+  
+  link.setAttribute('href', url)
+  link.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.json`)
+  link.style.visibility = 'hidden'
+  
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+}
+
+export function importFromJSON(file: File): Promise<any[]> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target?.result as string)
+        resolve(Array.isArray(data) ? data : [])
+      } catch (error) {
+        reject(new Error('Invalid JSON file'))
+      }
+    }
+    
+    reader.onerror = () => reject(new Error('Failed to read file'))
+    reader.readAsText(file)
+  })
+}
